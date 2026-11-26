@@ -4,7 +4,8 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
 // Client: talks to GameFacade only, never to Board directly
-public class BoardPanel extends JPanel {
+// Observer: redraws itself with the new colours when the theme changes
+public class BoardPanel extends JPanel implements Observer {
 
     private static final int CELL_SIZE = 100;
     private static final int ROWS = 6;
@@ -12,13 +13,18 @@ public class BoardPanel extends JPanel {
     private static final int HEADER_HEIGHT = 100;
 
     private final GameFacade game;   // the Facade
+    private final ThemeManager themeManager;   // the Subject
+    private Theme theme;                       // observerState
     private int hoveredCol = -1;     // UI only: which column the mouse is over
 
-    public BoardPanel(GameFacade game){
+    public BoardPanel(GameFacade game, ThemeManager themeManager){
         this.game = game;
+        this.themeManager = themeManager;
+        this.themeManager.attach(this);           // subscribe to theme changes
+        this.theme = themeManager.getState();     // start with the current theme
 
         setPreferredSize(new Dimension(COLS * CELL_SIZE, ROWS * CELL_SIZE + HEADER_HEIGHT));
-        setBackground(new Color(10, 10, 28));
+        setBackground(theme.getBackground());
 
         // Mouse click: a human chooses a column
         addMouseListener(new MouseAdapter() {
@@ -52,6 +58,14 @@ public class BoardPanel extends JPanel {
 
         // Start the first turn (needed if the first player is AI)
         SwingUtilities.invokeLater(this::processTurn);
+    }
+
+    // Called by ThemeManager whenever the theme changes
+    @Override
+    public void update() {
+        theme = themeManager.getState();
+        setBackground(theme.getBackground());
+        repaint();
     }
 
         // Runs one turn: Human (already clicked) or AI (thinks in background)
@@ -109,7 +123,7 @@ public class BoardPanel extends JPanel {
             String message = game.isDraw() ? "It's a draw!" :
                     (game.getWinner() == Cell.R ? "Red" : "Yellow") + " wins!";
             Window window = SwingUtilities.getWindowAncestor(this);
-            DialogBuilder gameOverBuilder = new ChoiceDialogBuilder(window);
+            DialogBuilder gameOverBuilder = new ChoiceDialogBuilder(window, theme);
             GameOverDialog gameOverDialog = new GameOverDialog(gameOverBuilder);
             int choice = gameOverDialog.construct(message);
             if (choice == GameOverDialog.PLAY_AGAIN) {
@@ -137,7 +151,7 @@ public class BoardPanel extends JPanel {
 
     private void drawHeader(Graphics2D g2) {
         // Title
-        g2.setColor(Color.WHITE);
+        g2.setColor(theme.getText());
         g2.setFont(new Font("Georgia", Font.BOLD, 30));
         FontMetrics titleMetrics = g2.getFontMetrics();
         String title = "CONNECT FOUR";
@@ -153,7 +167,7 @@ public class BoardPanel extends JPanel {
             statusColor = game.getWinner() == Cell.R ? new Color(220, 60, 60) : new Color(240, 200, 40);
         } else if (game.isDraw()) {
             status = "It's a draw!";
-            statusColor = Color.LIGHT_GRAY;
+            statusColor = theme.getSubText();
         } else {
             String playerLabel = game.getCurrentPlayer().getColour() == Cell.R ? "Red" : "Yellow";
             status = playerLabel + "'s turn";
@@ -195,7 +209,7 @@ public class BoardPanel extends JPanel {
         g2.fillRoundRect(6, HEADER_HEIGHT + 6, COLS * CELL_SIZE, ROWS * CELL_SIZE, 18, 18);
 
         // Board background
-        g2.setColor(new Color(25, 70, 185));
+        g2.setColor(theme.getBoard());
         g2.fillRoundRect(0, HEADER_HEIGHT, COLS * CELL_SIZE, ROWS * CELL_SIZE, 18, 18);
 
         // Cells
@@ -217,7 +231,7 @@ public class BoardPanel extends JPanel {
                 } else if (cell == Cell.Y) {
                     g2.setColor(new Color(240, 200, 40));
                 } else {
-                    g2.setColor(new Color(10, 10, 28));
+                    g2.setColor(theme.getEmptyCell());
                 }
 
                 g2.fillOval(
@@ -241,5 +255,3 @@ public class BoardPanel extends JPanel {
         }
     }
 }
-
-
