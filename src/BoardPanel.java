@@ -5,6 +5,7 @@ import java.awt.event.MouseEvent;
 
 // Client: talks to GameFacade only, never to Board directly
 // Observer: redraws itself with the new colours when the theme changes
+// Memento Client: saves the game into the CareTaker and loads it back
 public class BoardPanel extends JPanel implements Observer {
 
     private static final int CELL_SIZE = 100;
@@ -15,10 +16,13 @@ public class BoardPanel extends JPanel implements Observer {
     private final GameFacade game;   // the Facade
     private final ThemeManager themeManager;   // the Subject
     private Theme theme;                       // observerState
+    private final GameSaveManager saveManager; // the CareTaker (Memento)
+    private boolean aiThinking = false;        // true while the AI computes a move in the background
     private int hoveredCol = -1;     // UI only: which column the mouse is over
 
-    public BoardPanel(GameFacade game, ThemeManager themeManager){
+    public BoardPanel(GameFacade game, ThemeManager themeManager, GameSaveManager saveManager){
         this.game = game;
+        this.saveManager = saveManager;
         this.themeManager = themeManager;
         this.themeManager.attach(this);           // subscribe to theme changes
         this.theme = themeManager.getState();     // start with the current theme
@@ -68,6 +72,28 @@ public class BoardPanel extends JPanel implements Observer {
         repaint();
     }
 
+    // Memento: Save Game.
+    // Same as the slides: caretaker.addMemento( originator.storeInMemento() );
+    // Returns false if the game is already over (nothing worth saving).
+    public boolean saveGame() {
+        if (game.isGameOver())
+            return false;
+        saveManager.addMemento(game.storeInMemento());
+        return true;
+    }
+
+    // Memento: Load Game.
+    // Same as the slides: originator.restoreFromMemento( caretaker.getMemento(index) );
+    // Returns false while the AI is thinking, because its move would land on the restored board.
+    public boolean loadGame(int index) {
+        if (aiThinking)
+            return false;
+        game.restoreFromMemento(saveManager.getMemento(index));
+        repaint();
+        processTurn();   // if it is the AI's turn in the loaded game, start it
+        return true;
+    }
+
         // Runs one turn: Human (already clicked) or AI (thinks in background)
     private void processTurn() {
         if (game.isGameOver()) 
@@ -94,6 +120,7 @@ public class BoardPanel extends JPanel implements Observer {
                 @Override
                 protected void done() {
                     // runs back on UI thread when AI is done thinking
+                    aiThinking = false;
                     try {
                         if (game.playMove(get())) {   // false = invalid move, do nothing
                             afterMove();
@@ -103,6 +130,7 @@ public class BoardPanel extends JPanel implements Observer {
                     }
                 }
             };
+            aiThinking = true;
             worker.execute();
         }
     }

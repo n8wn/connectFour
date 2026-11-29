@@ -70,8 +70,13 @@ public class GameWindow extends JFrame {
 
 
         GameFacade game = new GameFacade(playerOne, playerTwo);
-        add(new BoardPanel(game, themeManager));
-        setJMenuBar(new SettingsMenuBar(themeManager));
+        GameSaveManager saveManager = new GameSaveManager();   // the CareTaker (Memento)
+        BoardPanel boardPanel = new BoardPanel(game, themeManager, saveManager);
+        add(boardPanel);
+
+        SettingsMenuBar menuBar = new SettingsMenuBar(themeManager);
+        menuBar.add(new GameMenu(themeManager, boardPanel, saveManager), 0);   // "Game" menu first, then "Settings"
+        setJMenuBar(menuBar);
         pack();
         setLocationRelativeTo(null);
     }
