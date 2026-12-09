@@ -68,16 +68,14 @@ public class GameFacade {
         currentPlayer = (currentPlayer == playerOne) ? playerTwo : playerOne;
     }
 
-    // ------------------------------------------------------------------
-    // Memento pattern: GameFacade is the Originator
-    // ------------------------------------------------------------------
+    // Memento: GameFacade is the originator
 
-    // Creates a new Memento with the current game (pieces, whose turn, winner, draw)
+    // make a memento of the current game
     public GameMemento storeInMemento() {
         return new GameMemento(board.getGrid(), currentPlayer == playerOne, winner, isDraw);
     }
 
-    // Gets the game stored in the memento and puts the game back to that state
+    // put the game back to how it was in the memento
     public void restoreFromMemento(GameMemento memento) {
         Cell[][] savedGrid = memento.getSavedGrid();
         for (int row = 0; row < savedGrid.length; row++) {

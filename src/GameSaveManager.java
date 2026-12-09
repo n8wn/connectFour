@@ -1,24 +1,23 @@
 import java.util.ArrayList;
 
-// Memento pattern: the CareTaker.
-// Keeps every saved game and hands one back when asked.
-// It only stores mementos and gives them back; it never reads or changes what is inside.
+// CareTaker class
+// keeps the list of saved games, it doesn't change anything inside them
 public class GameSaveManager {
 
-    // Where all saved games are kept (save slot 0, 1, 2, ...)
+    // list of saves (index 0 = Save 1)
     private final ArrayList<GameMemento> savedGames = new ArrayList<GameMemento>();
 
-    // Adds a saved game to the list
+    // add a new save
     public void addMemento(GameMemento memento) {
         savedGames.add(memento);
     }
 
-    // Gets the saved game requested from the list
+    // get the save the user picked
     public GameMemento getMemento(int index) {
         return savedGames.get(index);
     }
 
-    // How many saved games there are (used to build the Load menu)
+    // number of saves, GameMenu uses it to make the Load list
     public int getSaveCount() {
         return savedGames.size();
     }

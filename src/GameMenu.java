@@ -1,12 +1,12 @@
 import javax.swing.*;
 
-// The "Game" menu: Save Game and Load Game buttons for the Memento pattern.
-// It is also an Observer, so its text follows the current theme like the rest of the window.
+// Game menu with Save Game and Load Game (Memento)
+// also an observer so the text colour changes with the theme
 public class GameMenu extends JMenu implements Observer {
 
-    private final ThemeManager themeManager;   // the Subject (Observer pattern)
-    private final BoardPanel boardPanel;       // does the actual save / load
-    private final GameSaveManager saveManager; // the CareTaker, read only to list the saves
+    private final ThemeManager themeManager;
+    private final BoardPanel boardPanel;       // calls saveGame / loadGame
+    private final GameSaveManager saveManager; // only used to know how many saves there are
     private final JMenu loadMenu;
 
     public GameMenu(ThemeManager themeManager, BoardPanel boardPanel, GameSaveManager saveManager) {
@@ -15,7 +15,7 @@ public class GameMenu extends JMenu implements Observer {
         this.boardPanel = boardPanel;
         this.saveManager = saveManager;
 
-        // Save Game: store the current game as a new save slot
+        // save button
         JMenuItem saveItem = new JMenuItem("Save Game");
         saveItem.addActionListener(e -> {
             if (boardPanel.saveGame()) {
@@ -25,18 +25,18 @@ public class GameMenu extends JMenu implements Observer {
             }
         });
 
-        // Load Game: one item per saved game
+        // load list, one item for each save
         loadMenu = new JMenu("Load Game");
         rebuildLoadMenu();
 
         add(saveItem);
         add(loadMenu);
 
-        this.themeManager.attach(this);   // subscribe to theme changes
-        update();                         // apply the current theme
+        this.themeManager.attach(this);
+        update();
     }
 
-    // Lists every save in the CareTaker as "Save 1", "Save 2", ...
+    // refresh the load list (Save 1, Save 2, ...)
     private void rebuildLoadMenu() {
         loadMenu.removeAll();
         if (saveManager.getSaveCount() == 0) {
@@ -57,7 +57,7 @@ public class GameMenu extends JMenu implements Observer {
         }
     }
 
-    // Called by ThemeManager whenever the theme changes
+    // when the theme changes
     @Override
     public void update() {
         setForeground(themeManager.getState().getText());
